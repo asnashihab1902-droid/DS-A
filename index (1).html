@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Binary Search Tree Explorer</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; min-height: 100dvh; color: #e9efff; background: #0b1020; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    button, input { font: inherit; }
+    button { min-height: 44px; border: 0; border-radius: .7rem; padding: .65rem 1rem; background: #7257ff; color: white; font-weight: 700; cursor: pointer; transition: transform .15s, background .15s; }
+    button:hover { background: #886fff; }
+    button:active { transform: scale(.97); }
+    button.secondary { background: #25314d; }
+    button.secondary:hover { background: #344363; }
+    button.danger { background: #a83c59; }
+    button.danger:hover { background: #c24b6a; }
+    button:focus-visible, input:focus-visible { outline: 3px solid #54d6c8; outline-offset: 2px; }
+    .shell { width: 100%; max-width: 1180px; margin: 0 auto; padding: 1.25rem; }
+    header { padding: 1.5rem 0 1.1rem; }
+    .eyebrow { color: #54d6c8; text-transform: uppercase; letter-spacing: .12em; font-weight: 800; font-size: .78rem; }
+    h1 { margin: .35rem 0 .4rem; font-size: clamp(2rem, 8vw, 3.5rem); line-height: 1.08; letter-spacing: -.04em; }
+    header p { color: #a9b6d3; margin: 0; max-width: 48rem; }
+    .panel { background: #121a2e; border: 1px solid #263453; border-radius: 1rem; padding: 1rem; margin: 1rem 0; box-shadow: 0 12px 35px #0003; }
+    .controls { display: grid; grid-template-columns: minmax(0,1fr); gap: .8rem; }
+    .control-group { min-width: 0; }
+    label { display: block; color: #b8c4df; font-size: .85rem; font-weight: 700; margin: 0 0 .4rem; }
+    .input-row { display: flex; gap: .5rem; }
+    input { min-width: 0; width: 100%; min-height: 44px; border: 1px solid #354564; border-radius: .7rem; background: #0c1324; color: white; padding: .6rem .75rem; }
+    .button-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; }
+    .button-row button { flex: 1 1 auto; }
+    .status { min-height: 1.5rem; margin: .8rem 0 0; color: #54d6c8; font-weight: 700; }
+    .workspace { display: grid; grid-template-columns: minmax(0,1fr); gap: 1rem; }
+    .tree-panel { min-width: 0; overflow: hidden; }
+    .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .4rem; margin-bottom: .5rem; }
+    h2 { margin: 0; font-size: 1.15rem; }
+    .muted { color: #9eacc9; font-size: .9rem; }
+    .tree-scroll { overflow-x: auto; overflow-y: hidden; border: 1px solid #263453; border-radius: .8rem; background: radial-gradient(ellipse at top, #1a2741, #0d1425 75%); min-height: 250px; }
+    #treeSvg { display: block; min-width: 100%; height: auto; }
+    .edge { stroke: #475979; stroke-width: 2.5; }
+    .node circle { fill: #263b60; stroke: #8fa6d1; stroke-width: 2; transition: fill .25s, stroke .25s, r .25s; }
+    .node text { fill: #fff; font-size: 15px; font-weight: 800; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+    .node.highlight circle { fill: #6b4eff; stroke: #b7aaff; stroke-width: 4; }
+    .node.found circle { fill: #087e78; stroke: #55e4d6; stroke-width: 4; }
+    .node.visited circle { fill: #92501c; stroke: #ffbf69; stroke-width: 4; }
+    .empty { fill: #9eacc9; font-size: 16px; text-anchor: middle; }
+    .side-panel { min-width: 0; }
+    .side-panel h2 { margin-bottom: .7rem; }
+    .operation-list { margin: 0; padding-left: 1.25rem; color: #b9c5de; }
+    .operation-list li { margin: .45rem 0; }
+    .legend { display: flex; flex-wrap: wrap; gap: .7rem 1rem; color: #aab8d4; font-size: .82rem; margin-top: .7rem; }
+    .dot { display: inline-block; width: .65rem; height: .65rem; border-radius: 50%; margin-right: .35rem; background: #7257ff; }
+    .dot.found { background: #20b6a9; }
+    .dot.visited { background: #e99a43; }
+    .result { min-height: 3rem; padding: .75rem; border-radius: .7rem; background: #0b1324; color: #dce6fa; overflow-wrap: anywhere; }
+    .small-note { color: #95a3c1; font-size: .82rem; margin: .65rem 0 0; }
+    @media (min-width: 768px) {
+      .shell { padding: 2rem; }
+      .controls { grid-template-columns: minmax(210px, 1.2fr) minmax(210px, 1fr) auto; align-items: end; }
+      .workspace { grid-template-columns: minmax(0, 1.8fr) minmax(230px, .8fr); }
+      .tree-scroll { min-height: 380px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="eyebrow">Data structures · interactive lab</div>
+      <h1>Binary Search Tree</h1>
+      <p>Explore how values are inserted, found, and removed. Each node follows one simple rule: smaller values go left; larger values go right.</p>
+    </header>
+
+    <section class="panel" aria-label="Tree controls">
+      <div class="controls">
+        <div class="control-group">
+          <label for="valueInput">Value (whole number)</label>
+          <div class="input-row"><input id="valueInput" type="number" step="1" inputmode="numeric" placeholder="Try 42" aria-label="Value to insert, search, or delete"><button id="insertBtn">Insert</button></div>
+        </div>
+        <div class="control-group">
+          <label for="initialInput">Build a tree from values</label>
+          <div class="input-row"><input id="initialInput" type="text" placeholder="8, 3, 10, 1, 6" aria-label="Comma or space separated values"><button id="buildBtn" class="secondary">Build</button></div>
+        </div>
+        <div class="button-row">
+          <button id="searchBtn" class="secondary">Search</button>
+          <button id="deleteBtn" class="danger">Delete</button>
+          <button id="randomBtn" class="secondary">Random tree</button>
+          <button id="resetBtn" class="secondary">Clear</button>
+        </div>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite">Ready. Insert a value or build a sample tree.</p>
+    </section>
+
+    <div class="workspace">
+      <section class="panel tree-panel" aria-label="Binary search tree visualization">
+        <div class="section-head"><h2>Tree visualization</h2><span id="treeInfo" class="muted">0 nodes</span></div>
+        <div class="tree-scroll"><svg id="treeSvg" role="img" aria-label="Binary search tree diagram"></svg></div>
+        <div class="legend"><span><i class="dot"></i>Current operation</span><span><i class="dot found"></i>Found</span><span><i class="dot visited"></i>Traversal visit</span></div>
+      </section>
+      <aside>
+        <section class="panel side-panel">
+          <h2>Traversal output</h2>
+          <p id="traversalResult" class="result">Choose a traversal to list the values.</p>
+          <div class="button-row">
+            <button class="secondary traversal" data-order="inorder">In-order</button>
+            <button class="secondary traversal" data-order="preorder">Pre-order</button>
+            <button class="secondary traversal" data-order="postorder">Post-order</button>
+          </div>
+          <p class="small-note">In-order traversal of a BST returns values in sorted order.</p>
+        </section>
+        <section class="panel side-panel">
+          <h2>How operations work</h2>
+          <ul class="operation-list">
+            <li><strong>Insert:</strong> compare from the root; take the left or right branch until an empty spot is reached.</li>
+            <li><strong>Search:</strong> use the same comparisons to narrow the path.</li>
+            <li><strong>Delete:</strong> remove a leaf, replace a one-child node with its child, or use the in-order successor for two children.</li>
+          </ul>
+          <p class="small-note">Duplicate values are ignored. For a balanced tree, operations are typically fast; a highly skewed tree can take longer.</p>
+        </section>
+      </aside>
+    </div>
+  </main>
+<script>
+(() => {
+  let root = null;
+  let highlighted = new Set();
+  let highlightKind = 'highlight';
+  let operationToken = 0;
+  const svg = document.getElementById('treeSvg');
+  const status = document.getElementById('status');
+  const valueInput = document.getElementById('valueInput');
+  const traversalResult = document.getElementById('traversalResult');
+  const NS = 'http://www.w3.org/2000/svg';
+
+  function node(value) { return { value, left: null, right: null }; }
+  function insert(value) {
+    if (!root) { root = node(value); return true; }
+    let current = root;
+    while (true) {
+      if (value === current.value) return false;
+      const side = value < current.value ? 'left' : 'right';
+      if (!current[side]) { current[side] = node(value); return true; }
+      current = current[side];
+    }
+  }
+  function count(n) { return n ? 1 + count(n.left) + count(n.right) : 0; }
+  function setStatus(message) { status.textContent = message; }
+  function getValue() {
+    const raw = valueInput.value.trim();
+    const value = Number(raw);
+    if (raw === '' || !Number.isSafeInteger(value)) { setStatus('Enter a whole number within the safe integer range.'); valueInput.focus(); return null; }
+    return value;
+  }
+  function createSvg(name, attrs = {}) {
+    const el = document.createElementNS(NS, name);
+    Object.entries(attrs).forEach(([key, val]) => el.setAttribute(key, val));
+    return el;
+  }
+  function render() {
+    svg.replaceChildren();
+    const total = count(root);
+    document.getElementById('treeInfo').textContent = `${total} ${total === 1 ? 'node' : 'nodes'}`;
+    if (!root) {
+      svg.setAttribute('viewBox', '0 0 700 250'); svg.setAttribute('width', '700'); svg.setAttribute('height', '250');
+      const empty = createSvg('text', { x: 350, y: 130, class: 'empty' }); empty.textContent = 'Your tree will appear here'; svg.append(empty); return;
+    }
+    const depth = getDepth(root);
+    const width = Math.max(700, Math.min(2400, 180 * Math.pow(2, Math.min(depth - 1, 4))));
+    const height = Math.max(300, depth * 90 + 45);
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`); svg.setAttribute('width', width); svg.setAttribute('height', height);
+    const levels = [];
+    function place(n, level, slot, slots) {
+      if (!n) return;
+      const x = width * (slot + .5) / slots;
+      const y = 42 + level * 82;
+      levels.push({ n, x, y });
+      place(n.left, level + 1, slot * 2, slots * 2);
+      place(n.right, level + 1, slot * 2 + 1, slots * 2);
+    }
+    place(root, 0, 0, 1);
+    for (const item of levels) {
+      for (const side of ['left', 'right']) if (item.n[side]) {
+        const child = levels.find(x => x.n === item.n[side]);
+        svg.append(createSvg('line', { x1: item.x, y1: item.y + 20, x2: child.x, y2: child.y - 20, class: 'edge' }));
+      }
+    }
+    levels.forEach(({n, x, y}) => {
+      const group = createSvg('g', { class: `node ${highlighted.has(n.value) ? highlightKind : ''}`, 'data-value': n.value });
+      group.append(createSvg('circle', { cx: x, cy: y, r: 21 }));
+      const text = createSvg('text', { x, y }); text.textContent = n.value;
+      group.append(text); svg.append(group);
+    });
+  }
+  function getDepth(n) { return n ? 1 + Math.max(getDepth(n.left), getDepth(n.right)) : 0; }
+  function findPath(value) {
+    const path = []; let current = root;
+    while (current) { path.push(current.value); if (value === current.value) break; current = value < current.value ? current.left : current.right; }
+    return { path, found: !!current };
+  }
+  function deleteValue(value) {
+    let removed = false;
+    function remove(n, v) {
+      if (!n) return null;
+      if (v < n.value) n.left = remove(n.left, v);
+      else if (v > n.value) n.right = remove(n.right, v);
+      else {
+        removed = true;
+        if (!n.left) return n.right;
+        if (!n.right) return n.left;
+        let successor = n.right; while (successor.left) successor = successor.left;
+        n.value = successor.value;
+        n.right = removeSuccessor(n.right, successor.value);
+      }
+      return n;
+    }
+    function removeSuccessor(n, v) { if (v < n.value) n.left = removeSuccessor(n.left, v); else if (v > n.value) n.right = removeSuccessor(n.right, v); else return n.right; return n; }
+    root = remove(root, value); return removed;
+  }
+  function animatePath(path, kind, finalMessage) {
+    operationToken++;
+    const token = operationToken;
+    highlighted.clear(); highlightKind = kind; render();
+    let i = 0;
+    function step() {
+      if (token !== operationToken) return;
+      if (i >= path.length) { render(); setStatus(finalMessage); return; }
+      highlighted.add(path[i++]); render(); window.setTimeout(step, 430);
+    }
+    step();
+  }
+  document.getElementById('insertBtn').addEventListener('click', () => {
+    const v = getValue(); if (v === null) return;
+    operationToken++; highlighted.clear();
+    const added = insert(v); highlighted.add(v); highlightKind = 'highlight'; render();
+    setStatus(added ? `Inserted ${v}.` : `${v} is already in the tree; duplicates are ignored.`);
+  });
+  document.getElementById('searchBtn').addEventListener('click', () => {
+    const v = getValue(); if (v === null) return;
+    const result = findPath(v);
+    animatePath(result.path, result.found ? 'found' : 'highlight', result.found ? `Found ${v}.` : `${v} is not in the tree.`);
+  });
+  document.getElementById('deleteBtn').addEventListener('click', () => {
+    const v = getValue(); if (v === null) return;
+    const result = findPath(v);
+    if (!result.found) { animatePath(result.path, 'highlight', `${v} is not in the tree; nothing was deleted.`); return; }
+    animatePath(result.path, 'found', `Deleted ${v}.`);
+    window.setTimeout(() => { deleteValue(v); highlighted.clear(); render(); setStatus(`Deleted ${v}.`); }, result.path.length * 430 + 250);
+  });
+  document.getElementById('buildBtn').addEventListener('click', () => {
+    const raw = document.getElementById('initialInput').value.trim();
+    if (!raw) { setStatus('Enter values separated by commas or spaces.'); return; }
+    const parts = raw.split(/[\s,]+/).filter(Boolean);
+    const values = parts.map(Number);
+    if (values.some((v, i) => !Number.isSafeInteger(v) || parts[i] === '')) { setStatus('Use whole numbers within the safe integer range, separated by commas or spaces.'); return; }
+    operationToken++; root = null; highlighted.clear(); let added = 0;
+    values.forEach(v => { if (insert(v)) added++; });
+    render(); setStatus(`Built a tree with ${count(root)} unique ${count(root) === 1 ? 'value' : 'values'} (${values.length - added} duplicate${values.length - added === 1 ? '' : 's'} skipped).`);
+  });
+  document.getElementById('randomBtn').addEventListener('click', () => {
+    operationToken++; root = null; highlighted.clear();
+    const values = new Set(); while (values.size < 7) values.add(Math.floor(Math.random() * 90) + 10);
+    [...values].forEach(insert); render(); setStatus('Generated a random tree with 7 unique values.');
+  });
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    operationToken++; root = null; highlighted.clear(); render(); traversalResult.textContent = 'Choose a traversal to list the values.'; setStatus('Tree cleared.');
+  });
+  function traversal(order) {
+    const output = [], visited = [];
+    function walk(n) { if (!n) return; if (order === 'preorder') { output.push(n.value); visited.push(n.value); } walk(n.left); if (order === 'inorder') { output.push(n.value); visited.push(n.value); } walk(n.right); if (order === 'postorder') { output.push(n.value); visited.push(n.value); } }
+    walk(root); return { output, visited };
+  }
+  document.querySelectorAll('.traversal').forEach(button => button.addEventListener('click', () => {
+    const order = button.dataset.order, result = traversal(order);
+    traversalResult.textContent = result.output.length ? result.output.join(' → ') : 'The tree is empty.';
+    animatePath(result.visited, 'visited', `${order[0].toUpperCase() + order.slice(1)} traversal complete.`);
+  }));
+  valueInput.addEventListener('keydown', event => { if (event.key === 'Enter') document.getElementById('insertBtn').click(); });
+  render();
+})();
+</script>
+</body>
+</html>
